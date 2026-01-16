@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace overviewEstatistica
+{
+    public partial class Form1 : Form
+    {
+        public Form1()
+        {
+            InitializeComponent();
+
+            CriarColunas();
+            PreencherEmpresas();
+        }
+    private void CriarColunas()
+        {
+            //dataGrid
+            /*
+             Empresa
+             Vagas
+            */
+
+            // dgvEmpresas - entrada de dados
+            dgvEmpresas.AutoGenerateColumns = false;
+            dgvEmpresas.Columns.Clear();
+
+            dgvEmpresas.Columns.Add("Empresa", "Empresa");
+            dgvEmpresas.Columns.Add("Vagas", "Vagas");
+
+            dgvEmpresas.AllowUserToAddRows = false;
+            dgvEmpresas.RowHeadersVisible = false;
+            dgvEmpresas.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
+            //dataGrid
+            /*
+            Vaga
+            Fa = frequencia absoluta
+            FaA = frequencia absoluta acomulada
+            FR = frequencia relativa
+            FRA = frequencia relativa acumulada
+            */
+
+            // dgvFrequencia - tabela estatística
+            dgvFrequencia.AutoGenerateColumns = false;
+            dgvFrequencia.Columns.Clear();
+
+            dgvFrequencia.Columns.Add("Vaga", "Vaga");
+            dgvFrequencia.Columns.Add("Fa", "Fa");
+            dgvFrequencia.Columns.Add("FaA", "Fa A");
+            dgvFrequencia.Columns.Add("FR", "FR");
+            dgvFrequencia.Columns.Add("FRA", "FRA");
+
+            dgvFrequencia.AllowUserToAddRows = false;
+            dgvFrequencia.ReadOnly = true;
+            dgvFrequencia.RowHeadersVisible = false;
+            dgvFrequencia.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        }
+
+        private void PreencherEmpresas()
+        {
+            dgvEmpresas.Rows.Clear();
+
+            for (int i = 1; i <= 15; i++)
+            {
+                dgvEmpresas.Rows.Add($"Empresa {i}", "");
+            }
+        }
+
+        private void btnProcessar_Click(object sender, EventArgs e)
+        {
+            List<int> vagas = new List<int>();
+
+            foreach (DataGridViewRow row in dgvEmpresas.Rows)
+            {
+                if (row.Cells["Vagas"].Value != null &&
+                    int.TryParse(row.Cells["Vagas"].Value.ToString(), out int valor))
+                {
+                    vagas.Add(valor);
+                }
+            }
+
+            if (vagas.Count == 0)
+            {
+                MessageBox.Show("Digite as vagas das empresas.");
+                return;
+            }
+
+            vagas.Sort();
+
+            for (int i = 0; i < vagas.Count; i++)
+            {
+                dgvEmpresas.Rows[i].Cells["Vagas"].Value = vagas[i];
+            }
+
+            dgvFrequencia.Rows.Clear();
+
+            var grupos = vagas
+                .GroupBy(v => v)
+                .Select(g => new { Vaga = g.Key, Fa = g.Count() })
+                .ToList();
+
+            int faAcumulada = 0;
+            double frAcumulada = 0;
+            int total = vagas.Count;
+
+            foreach (var g in grupos)
+            {
+                faAcumulada += g.Fa;
+                double fr = (double)g.Fa / total;
+                frAcumulada += fr;
+
+                dgvFrequencia.Rows.Add(
+                    g.Vaga,
+                    g.Fa,
+                    faAcumulada,
+                    fr.ToString("P2"),
+                    frAcumulada.ToString("P2")
+                );
+            }
+        }
+
+        private void label2_Click(object sender, EventArgs e)
+        {
+            
+        }
+    }
+}
